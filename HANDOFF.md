@@ -4,7 +4,7 @@
 
 ## 1. Header
 
-**2027-01-02, Codex, `codex/admin-conversations` (PR #64), base `3584529` (PR #63 on #62).** Read-only student conversation review. Merge order is #62, #63 with `[skip ci]`, then this code PR. Each requires owner approval. Main and live image at the pre-merge check were `298e4f6` (#61). Earlier snapshots below are historical.
+**2027-01-02, Codex, `codex/admin-conversations` (PR #64), base `3584529` (PR #63 on #62).** Read-only student conversation review passed online CI on code `a4c9c2a`. Merge order is #62, #63 with `[skip ci]`, then this code PR. Each requires owner approval. Main and live image at the pre-merge check were `298e4f6` (#61). Earlier snapshots below are historical.
 
 **2027-01-01, Codex, `codex/handoff-resume-20270101`, based on `3541cf5` (open PR #62), main and live code `298e4f6`.** This docs-only correction follows #62. Earlier dates below are historical snapshots.
 
@@ -45,7 +45,9 @@
 
 **Student conversations after deployment.** Account → Student conversations and People & reports both link to `/admin/conversations`. Today's messages are selected using Muscat time, with a date picker and All dates. The index groups chat metadata by university ID. A selection opens the latest chat, with a thread selector, timestamps, refusals, options and links to shown material. Details load in chronological batches of 50. The read-only API checks both the uploader policy and the current database role plus membership in `Auth:Uploaders` on every request (`AdminConversationEndpoints.Map`, `AuthEndpoints.CanReviewChats`). The owner-scoped `/api/chats` endpoints are unchanged. No migration, new secrets, production data changes or model calls are required.
 
-**Validation before merge.** `git diff --check` passed. PR #64 run `53191523674` at `edc7987` failed with `Failed: 4, Passed: 119, Skipped: 0, Total: 123`. Three sign-ins got `TooManyRequests` and one request got `Unauthorized` after the failed sign-in was cached. API tests shared an IP across synthetic accounts (`ApiFactory.SignInAsync`, `Program.cs` OTP policy, 20 requests per 10 minutes). The fixture now provides one documentation-range address per client and caches verified sessions only. The production limiter is unchanged. Corrected online results **unknown** pending CI. No local application tests or production UI checks. Latest verified production evidence remains the #61 snapshot below.
+**Validation before merge.** GitHub Actions run [53191875650](https://github.com/AbdulazizRashdi06/DriveAlt/actions/runs/53191875650), job `164718868990`, passed on code `a4c9c2a`. PostgreSQL/pgvector `dotnet test` returned `Failed: 0, Passed: 123, Skipped: 0, Total: 123`. The HEIC test passed, gateway returned `# pass 3` and `# fail 0`, and frontend `npm test` returned `Test Files 12 passed (12)` and `Tests 51 passed (51)` including the four new viewer cases. TypeScript and Vite passed. `git diff --check 3584529 HEAD` passed. This results update changes only Markdown. No local application tests, authenticated live UI check or deployment. Latest verified production evidence remains the #61 snapshot below.
+
+**Initial run.** PR #64 run `53191523674` at `edc7987` failed with `Failed: 4, Passed: 119, Skipped: 0, Total: 123`. Three sign-ins got `TooManyRequests` and one request got `Unauthorized` after the failed sign-in was cached. API tests shared an IP across synthetic accounts (`ApiFactory.SignInAsync`, `Program.cs` OTP policy, 20 requests per 10 minutes). The fixture now provides one documentation-range address per client and caches verified sessions only. The production limiter is unchanged.
 
 **Verified 2027-01-01 before PR #62.** Section 9's Git and SSH checks found main, the configured image and `docker inspect` in agreement at `298e4f659dc53ef7d64f9790a190b50218422e02 running` (PR #61). Public health returned `{"ok":true}`, gateway `{"signedIn":true}`, hash prefix `ef0e322e17be2943`, HEIC `libde265 HEVC decoder, version 1.0.15`. Both Git ancestor checks passed and AutoScanGap count was 2. `gh pr list` showed #21 and #62 open. Local Zarqa ancestry is **unknown** on this Mac (`../LostraAi` missing). Documentation check `git diff --check` passed (exit 0). Application tests **unknown** for this docs-only update, no rerun.
 
@@ -412,6 +414,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 </details>
 
 ## 3. What was done
+
+**2027-01-02, Codex** verified PR #64 in GitHub Actions after the fixture repair. The new access, student grouping, pagination and visibility regressions passed. No merge, deploy or VPS changes.
 
 **2027-01-02, Codex** isolated sign-in fixtures for PR #64 after the first CI failure, using the forwarded visitor pattern from `GuestApiTests.NewVisitor`.
 
@@ -853,7 +857,7 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 
 ## 8. Continuation plan
 
-**Student conversations** — check online CI. After owner approval merge #62 first, #63 next with `[skip ci]`, then retarget the conversation PR to main for a normal merge and deployment. Verify a configured uploader can select an ID and switch chats. Confirm an ordinary uploader gets 403 on the admin conversation API. Never put real transcripts or IDs in verification logs.
+**Student conversations** — PR #64 passed code CI. Check the final head before merging. After owner approval merge #62 first, #63 next with `[skip ci]`, then retarget #64 to main for a normal merge and deployment. Verify a configured uploader can select an ID and switch chats. Confirm an ordinary uploader gets 403 on the admin conversation API. Never put real transcripts or IDs in verification logs.
 
 **2027-01-01** This docs-only update follows #62 and should merge with `[skip ci]` after owner approval. Check the latest code image against section 9 again after #62 deploys. Investigating failed processing is separate work.
 
@@ -899,7 +903,7 @@ git grep -c "AdminConversationEndpoints.Map" origin/main -- src/DriveAlt.Api/Adm
 if (Test-Path C:/Projects/LostraAi/.git) { git -C C:/Projects/LostraAi merge-base --is-ancestor abebc56 HEAD }
 # Expect exit 0: local Zarqa contains the permanent Caddy fix.
 gh pr list -R AbdulazizRashdi06/DriveAlt --state open --json number,headRefName
-# Pre-review snapshot on 2027-01-01 had #21, #62 and #63 open. Check current state.
+# #21 was open when #64 was prepared on top of #63 and #62. Check current state.
 # If gh is unavailable, use GitHub search_prs with
 # query repo:AbdulazizRashdi06/DriveAlt is:open instead. Do not read auth files.
 ```
