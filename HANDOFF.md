@@ -4,7 +4,7 @@
 
 ## 1. Header
 
-**2027-01-01, Codex, `codex/admin-conversations`, base `3584529` (PR #63 on #62).** Read-only student conversation review. Merge order is #62, #63 with `[skip ci]`, then this code PR. Each requires owner approval. Main and live image at the pre-merge check were `298e4f6` (#61). Earlier snapshots below are historical.
+**2027-01-02, Codex, `codex/admin-conversations` (PR #64), base `3584529` (PR #63 on #62).** Read-only student conversation review. Merge order is #62, #63 with `[skip ci]`, then this code PR. Each requires owner approval. Main and live image at the pre-merge check were `298e4f6` (#61). Earlier snapshots below are historical.
 
 **2027-01-01, Codex, `codex/handoff-resume-20270101`, based on `3541cf5` (open PR #62), main and live code `298e4f6`.** This docs-only correction follows #62. Earlier dates below are historical snapshots.
 
@@ -31,7 +31,7 @@
 | Project | DriveAlt: the GUtech Year 2 batch drive (CS / CYS / AI) as a web app. Live at https://drivealt.tryzarqa.com |
 | Repo | `AbdulazizRashdi06/DriveAlt` (**public**), local `C:\Projects\DriveAlt` |
 | Branch / base | `codex/admin-conversations` on `codex/handoff-resume-20270101` at `3584529` |
-| Updated | 2027-01-01, Codex |
+| Updated | 2027-01-02, Codex |
 | Purpose | Let server-configured admins review saved student chats by university ID. |
 
 **2026-10-26/27 outage, fixed and deployed (PR #22, run 40590404639, 2026-10-27 ~21:58 UTC):** https://drivealt.tryzarqa.com returned **Cloudflare 525** after a Zarqa deploy replaced the shared Caddyfile without DriveAlt's route. Every DriveAlt deploy now restores the block (`deploy/ensure-caddy.sh`), and `caddy-guard.yml` re-checks it every 15 minutes. Details in section 3, 2026-10-27. **The permanent fix (Zarqa PR #6, `abebc56`) is merged and present in the owner's local checkout.** Keep the guard until a later authorized Zarqa deploy is verified to preserve the route (open thread 2).
@@ -45,7 +45,7 @@
 
 **Student conversations after deployment.** Account → Student conversations and People & reports both link to `/admin/conversations`. Today's messages are selected using Muscat time, with a date picker and All dates. The index groups chat metadata by university ID. A selection opens the latest chat, with a thread selector, timestamps, refusals, options and links to shown material. Details load in chronological batches of 50. The read-only API checks both the uploader policy and the current database role plus membership in `Auth:Uploaders` on every request (`AdminConversationEndpoints.Map`, `AuthEndpoints.CanReviewChats`). The owner-scoped `/api/chats` endpoints are unchanged. No migration, new secrets, production data changes or model calls are required.
 
-**Validation before merge.** `git diff --check` passed. Online API, frontend and build results **unknown** pending GitHub Actions. No local application tests or production UI checks. Latest verified production evidence remains the #61 snapshot below.
+**Validation before merge.** `git diff --check` passed. PR #64 run `53191523674` at `edc7987` failed with `Failed: 4, Passed: 119, Skipped: 0, Total: 123`. Three sign-ins got `TooManyRequests` and one request got `Unauthorized` after the failed sign-in was cached. API tests shared an IP across synthetic accounts (`ApiFactory.SignInAsync`, `Program.cs` OTP policy, 20 requests per 10 minutes). The fixture now provides one documentation-range address per client and caches verified sessions only. The production limiter is unchanged. Corrected online results **unknown** pending CI. No local application tests or production UI checks. Latest verified production evidence remains the #61 snapshot below.
 
 **Verified 2027-01-01 before PR #62.** Section 9's Git and SSH checks found main, the configured image and `docker inspect` in agreement at `298e4f659dc53ef7d64f9790a190b50218422e02 running` (PR #61). Public health returned `{"ok":true}`, gateway `{"signedIn":true}`, hash prefix `ef0e322e17be2943`, HEIC `libde265 HEVC decoder, version 1.0.15`. Both Git ancestor checks passed and AutoScanGap count was 2. `gh pr list` showed #21 and #62 open. Local Zarqa ancestry is **unknown** on this Mac (`../LostraAi` missing). Documentation check `git diff --check` passed (exit 0). Application tests **unknown** for this docs-only update, no rerun.
 
@@ -413,6 +413,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 
 ## 3. What was done
 
+**2027-01-02, Codex** isolated sign-in fixtures for PR #64 after the first CI failure, using the forwarded visitor pattern from `GuestApiTests.NewVisitor`.
+
 **2027-01-01, Codex** added read-only review by university ID for authorized administrators, plus a chat visibility notice and synthetic API and frontend regressions. No student transcripts or identifiers were copied to the repository.
 
 **2027-01-01, Codex** verified the PR #61 rollout and reconciled the new failed files and vector gaps with the November backfill. Fixed a literal `\n` in the resume SQL. No production changes.
@@ -727,6 +729,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 - **2026-10-28, Codex:** as explicitly directed, model text is passed through unchanged and the old server leak filter is removed. The no-written-answers instruction remains in the model prompt; compliance therefore relies on the model. This is a material change from the previous server guardrail and is not yet verified with live DeepSeek.
 
 ## 6. File inventory
+
+**2027-01-02, PR #64** — `tests/DriveAlt.Api.Tests/ApiFactory.cs` isolates the sign-in rate limit for synthetic clients.
 
 **Student conversations** — `src/DriveAlt.Api/Admin/{AdminEndpoints,AdminConversationEndpoints}.cs`, `Auth/AuthEndpoints.cs`, `web/src/{App.tsx,lib/api.ts,ui/Layout.tsx,screens/Admin.tsx,screens/AdminConversations.tsx,screens/AdminConversations.css,screens/Chat.tsx,styles/app.css}`, `README.md`, `tests/DriveAlt.Api.Tests/AdminConversationApiTests.cs` and `web/src/screens/AdminConversations.test.tsx`.
 

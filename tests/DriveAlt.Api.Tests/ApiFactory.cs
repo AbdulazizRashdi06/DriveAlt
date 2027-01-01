@@ -85,12 +85,15 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         if (_clients.TryGetValue(uniId, out var existing)) return existing;
         var client = NewClient();
-        _clients[uniId] = client;
+        // Give each synthetic visitor a stable test address. Otherwise every account
+        // shares the same per-IP sign-in limit across this fixture's lifetime.
+        client.DefaultRequestHeaders.Add("X-Forwarded-For", $"192.0.2.{_clients.Count + 1}");
         var r = await client.PostAsJsonAsync("/api/auth/request", new { uniId });
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         var code = DevEmailSender.LastCodes[$"{uniId}@student.gutech.edu.om"];
         var v = await client.PostAsJsonAsync("/api/auth/verify", new { uniId, code });
         Assert.Equal(HttpStatusCode.OK, v.StatusCode);
+        _clients[uniId] = client;
         return client;
     }
 
