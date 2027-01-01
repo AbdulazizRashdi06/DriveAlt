@@ -4,6 +4,8 @@
 
 ## 1. Header
 
+**2027-01-01, Codex, `codex/admin-conversations`, base `3584529` (PR #63 on #62).** Read-only student conversation review. Merge order is #62, #63 with `[skip ci]`, then this code PR. Each requires owner approval. Main and live image at the pre-merge check were `298e4f6` (#61). Earlier snapshots below are historical.
+
 **2027-01-01, Codex, `codex/handoff-resume-20270101`, based on `3541cf5` (open PR #62), main and live code `298e4f6`.** This docs-only correction follows #62. Earlier dates below are historical snapshots.
 
 **Current update: 2026-11-08, Claude Code, `claude/guest-mode`; base main `298e4f6` (PR #61, refusals name Abdulaziz, merged).** The owner decided sign-in is optional: "i wanna make login optional in home screen you can continue as a guest". This branch adds **Continue as a guest** (section 2). Written for after it merges and deploys; merge needs the owner's OK. **Overlaps open PR #21** (same auth/login files; section 7). **Guest chat is on by default with limits; the owner has not yet confirmed that cost choice** (section 7).
@@ -28,9 +30,9 @@
 |---|---|
 | Project | DriveAlt: the GUtech Year 2 batch drive (CS / CYS / AI) as a web app. Live at https://drivealt.tryzarqa.com |
 | Repo | `AbdulazizRashdi06/DriveAlt` (**public**), local `C:\Projects\DriveAlt` |
-| Branch / base | `codex/handoff-resume-20270101` on `claude/guest-mode` at `3541cf5` |
+| Branch / base | `codex/admin-conversations` on `codex/handoff-resume-20270101` at `3584529` |
 | Updated | 2027-01-01, Codex |
-| Purpose | Correct the deployment and processing snapshot after the read-only resume checks. |
+| Purpose | Let server-configured admins review saved student chats by university ID. |
 
 **2026-10-26/27 outage, fixed and deployed (PR #22, run 40590404639, 2026-10-27 ~21:58 UTC):** https://drivealt.tryzarqa.com returned **Cloudflare 525** after a Zarqa deploy replaced the shared Caddyfile without DriveAlt's route. Every DriveAlt deploy now restores the block (`deploy/ensure-caddy.sh`), and `caddy-guard.yml` re-checks it every 15 minutes. Details in section 3, 2026-10-27. **The permanent fix (Zarqa PR #6, `abebc56`) is merged and present in the owner's local checkout.** Keep the guard until a later authorized Zarqa deploy is verified to preserve the route (open thread 2).
 
@@ -40,6 +42,10 @@
 
 **In one line (Codex, PR #58):** Inspect repair PR #57 is deployed as `b839ab0`, with passing CI and healthy public/AI endpoints. Seven earlier HEIC failures are ready; the remaining zero-byte PDF needs a valid replacement. PR #21 remains separate open work.
 ## 2. State of the world
+
+**Student conversations after deployment.** Account → Student conversations and People & reports both link to `/admin/conversations`. Today's messages are selected using Muscat time, with a date picker and All dates. The index groups chat metadata by university ID. A selection opens the latest chat, with a thread selector, timestamps, refusals, options and links to shown material. Details load in chronological batches of 50. The read-only API checks both the uploader policy and the current database role plus membership in `Auth:Uploaders` on every request (`AdminConversationEndpoints.Map`, `AuthEndpoints.CanReviewChats`). The owner-scoped `/api/chats` endpoints are unchanged. No migration, new secrets, production data changes or model calls are required.
+
+**Validation before merge.** `git diff --check` passed. Online API, frontend and build results **unknown** pending GitHub Actions. No local application tests or production UI checks. Latest verified production evidence remains the #61 snapshot below.
 
 **Verified 2027-01-01 before PR #62.** Section 9's Git and SSH checks found main, the configured image and `docker inspect` in agreement at `298e4f659dc53ef7d64f9790a190b50218422e02 running` (PR #61). Public health returned `{"ok":true}`, gateway `{"signedIn":true}`, hash prefix `ef0e322e17be2943`, HEIC `libde265 HEVC decoder, version 1.0.15`. Both Git ancestor checks passed and AutoScanGap count was 2. `gh pr list` showed #21 and #62 open. Local Zarqa ancestry is **unknown** on this Mac (`../LostraAi` missing). Documentation check `git diff --check` passed (exit 0). Application tests **unknown** for this docs-only update, no rerun.
 
@@ -407,6 +413,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 
 ## 3. What was done
 
+**2027-01-01, Codex** added read-only review by university ID for authorized administrators, plus a chat visibility notice and synthetic API and frontend regressions. No student transcripts or identifiers were copied to the repository.
+
 **2027-01-01, Codex** verified the PR #61 rollout and reconciled the new failed files and vector gaps with the November backfill. Fixed a literal `\n` in the resume SQL. No production changes.
 
 **2026-11-08, Claude Code (`claude/guest-mode`):** implemented optional sign-in with a guest mode, as described in section 2. Resume check on 2026-11-08: `origin/main` contains `1e13a87` (exit 0), `AutoScanGap` count 2, latest code commit `298e4f6` (PR #61 merge), open PRs only #21, public health `{"ok":true}`. SSH to the VPS was refused (port 22), so the running image, gateway and SQL checks were not repeated.
@@ -602,6 +610,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 
 ## 4. User decisions
 
+- **2027-01-01** The owner requested an admin conversation page in DriveAlt with students identified by university ID. No merge or deployment was requested.
+
 - **2026-11-08, sign-in optional:** owner: "i wanna make login optional in home screen you can continue as a guest". This settles the "sign-in requirement" that section 7 listed as pending since 2026-10-25. Guest chat cost and limits were chosen by Claude Code (section 5) and still need the owner's confirmation (section 7). Merge needs the owner's OK.
 - **2026-11-07, refusals name Abdulaziz:** owner, on a screenshot of the bot refusing "1 + 1": "he didnt say abdulaziz told me not to". The bot should say Abdulaziz told it not to when it declines to solve, hint or check. This supersedes the 2026-10-28 prompt wording against "blaming the owner" but not that decision's core: the line is still written by the model each time, never a fixed server string.
 - **2026-11-07, merge both:** owner said "Yes, merge both" for PRs #59 and #60, after #60's CI. Done.
@@ -682,6 +692,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 
 ## 5. Judgment calls (made without asking)
 
+- **2027-01-01** Restricted access to configured uploaders because ordinary uploaders can grant the uploader role (`AdminEndpoints.cs`, `PUT /users/{id}/role`). Guest and uploader accounts are excluded. Guest chats transferred to a student on sign-in belong to that student (`AuthEndpoints.ForgetGuestAsync`). The UI explains visibility by the composer. Student ID filtering stays in the browser. Message timestamps determine the day so continuing chats are included without leaking earlier text through titles.
+
 - **2026-11-08, guest as a real row:** a guest gets a `users` row (role `guest`) instead of anonymous endpoints. Chats need a `user_id`, and a row lets every existing endpoint, the cookie and `RoleCache` work unchanged with no migration. Cost: one small row per guest session; nothing prunes old guest rows yet (section 7).
 - **2026-11-08, guest chat on, with limits:** guests can chat because chat is the home screen. Bounded by 30 turns per IP per hour and 1000 guest turns per day in total. Rough worst case (**hypothesis**, not measured): a turn is a few DeepSeek calls plus one Gemini embedding, so on the order of a cent at most, and the daily ceiling caps guest spend at a few dollars a day. The owner can lower the numbers or switch guest chat off with the GitHub variables in section 2.
 - **2026-11-08, saving and reporting need sign-in:** Saved is personal and would vanish with a guest cookie; reports from anonymous visitors could flood the uploader's inbox. The buttons stay visible and explain why, rather than disappearing.
@@ -715,6 +727,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 - **2026-10-28, Codex:** as explicitly directed, model text is passed through unchanged and the old server leak filter is removed. The no-written-answers instruction remains in the model prompt; compliance therefore relies on the model. This is a material change from the previous server guardrail and is not yet verified with live DeepSeek.
 
 ## 6. File inventory
+
+**Student conversations** — `src/DriveAlt.Api/Admin/{AdminEndpoints,AdminConversationEndpoints}.cs`, `Auth/AuthEndpoints.cs`, `web/src/{App.tsx,lib/api.ts,ui/Layout.tsx,screens/Admin.tsx,screens/AdminConversations.tsx,screens/AdminConversations.css,screens/Chat.tsx,styles/app.css}`, `README.md`, `tests/DriveAlt.Api.Tests/AdminConversationApiTests.cs` and `web/src/screens/AdminConversations.test.tsx`.
 
 **2027-01-01** Only `HANDOFF.md` changes relative to PR #62.
 
@@ -777,6 +791,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 
 ## 7. Open threads
 
+**2027-01-01, Codex, `codex/admin-conversations`** owns the student review changes. Stacked on #63 to retain both handoff updates. #62 supplies guest support. #21 overlaps the auth code and needs reconciliation separately. Do not grant chat access through an in-app promotion. Keep production transcripts out of this public repository.
+
 **2027-01-01** The latest snapshot has 34 failed files. The older one-failure snapshot is historical. No retry, re-embedding or file replacement has been performed as part of this check. Claude Code owns PRs #21 and #62.
 
 **New, 2026-11-08 (Claude Code, `claude/guest-mode`):**
@@ -833,6 +849,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 
 ## 8. Continuation plan
 
+**Student conversations** — check online CI. After owner approval merge #62 first, #63 next with `[skip ci]`, then retarget the conversation PR to main for a normal merge and deployment. Verify a configured uploader can select an ID and switch chats. Confirm an ordinary uploader gets 403 on the admin conversation API. Never put real transcripts or IDs in verification logs.
+
 **2027-01-01** This docs-only update follows #62 and should merge with `[skip ci]` after owner approval. Check the latest code image against section 9 again after #62 deploys. Investigating failed processing is separate work.
 
 **2026-11-08, Claude Code, `claude/guest-mode`:** PR open into `main`; CI must pass (it runs the Postgres API tests). Then it waits for the owner's merge OK (code change: normal merge, not `[skip ci]`) and the owner's answer on guest chat cost. If PR #21 merges first, rebase this branch on it and keep both the fixed codes and the guest button.
@@ -870,12 +888,14 @@ git log -1 --first-parent --format=%H origin/main -- . ':(exclude)*.md'
 #   curl -s https://drivealt.tryzarqa.com/api/config   → contains "guestAccess":true
 git grep -c "GuestChatPerDay" origin/main -- src/DriveAlt.Api/Infrastructure/Options.cs
 # Expect 1 once claude/guest-mode is merged (no match before).
+git grep -c "AdminConversationEndpoints.Map" origin/main -- src/DriveAlt.Api/Admin/AdminEndpoints.cs
+# Expect 1 after the conversation PR merges. No match on the prior deployment.
 # Later docs-only merges must not change the running image.
 # On the Windows machine with the sibling checkout only
 if (Test-Path C:/Projects/LostraAi/.git) { git -C C:/Projects/LostraAi merge-base --is-ancestor abebc56 HEAD }
 # Expect exit 0: local Zarqa contains the permanent Caddy fix.
 gh pr list -R AbdulazizRashdi06/DriveAlt --state open --json number,headRefName
-# Snapshot before this branch on 2027-01-01 had #21 and #62. Check current state.
+# Pre-review snapshot on 2027-01-01 had #21, #62 and #63 open. Check current state.
 # If gh is unavailable, use GitHub search_prs with
 # query repo:AbdulazizRashdi06/DriveAlt is:open instead. Do not read auth files.
 ```
@@ -888,6 +908,8 @@ curl --max-time 15 -s https://drivealt.tryzarqa.com/api/health
 docker exec zarqa-codex-1 node -e 'fetch("http://127.0.0.1:8090/health").then(r=>r.text()).then(console.log)'
 sha256sum /opt/zarqa/deploy/codex/gateway.mjs | cut -c1-16
 docker exec drivealt-app-1 heif-convert --list-decoders
+# After the conversation deployment expect 401 for anonymous requests (404 before).
+curl --max-time 15 -s -o /dev/null -w '%{http_code}\n' https://drivealt.tryzarqa.com/api/admin/conversations
 # Expect HEIC decoder libde265 1.0.15 (or a later explicitly installed decoder).
 # Expect image tag equal to the last first-parent code commit above after its authorized deployment,
 # {"ok":true}, {"signedIn":true}, and ef0e322e17be2943.

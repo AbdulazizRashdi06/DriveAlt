@@ -10,6 +10,7 @@ import { Saved } from './screens/Saved'
 import { Upload } from './screens/Upload'
 import { Inspect } from './screens/Inspect'
 import { Admin } from './screens/Admin'
+import { AdminConversations } from './screens/AdminConversations'
 import { FileView } from './screens/FileView'
 
 function RouteError() {
@@ -54,6 +55,7 @@ const router = createBrowserRouter([
           { path: '/inspect', element: <RequireUploader><Inspect /></RequireUploader> },
           { path: '/inspect/:id', element: <RequireUploader><Inspect /></RequireUploader> },
           { path: '/admin', element: <RequireUploader><Admin /></RequireUploader> },
+          { path: '/admin/conversations', element: <RequireUploader><AdminConversations /></RequireUploader> },
           { path: '*', element: <Navigate to="/chat" replace /> },
         ],
       },

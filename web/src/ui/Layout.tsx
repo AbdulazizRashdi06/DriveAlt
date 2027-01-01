@@ -72,6 +72,9 @@ function AvatarMenu() {
         <div className="menu" role="menu">
           <div className="lbl">{guest ? 'Browsing as a guest' : `${me.uniId} · ${me.role === 'uploader' ? 'Uploader' : 'Student'}`}</div>
           {me.role === 'uploader' && <Link role="menuitem" to="/admin" onClick={() => setOpen(false)}>People & reports</Link>}
+          {me.role === 'uploader' && me.canReviewChats && (
+            <Link role="menuitem" to="/admin/conversations" onClick={() => setOpen(false)}>Student conversations</Link>
+          )}
           {guest && (
             <Link role="menuitem" to="/login" state={{ from: location.pathname + location.search }} onClick={() => setOpen(false)}>
               Sign in with uni ID

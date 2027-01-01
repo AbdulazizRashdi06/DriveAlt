@@ -6,6 +6,7 @@ export interface Me {
   email: string
   role: Role
   initials: string
+  canReviewChats?: boolean
 }
 
 export interface AppConfig {
