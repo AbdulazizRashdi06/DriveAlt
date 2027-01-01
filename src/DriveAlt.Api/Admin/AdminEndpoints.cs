@@ -13,6 +13,7 @@ public static class AdminEndpoints
     public static void Map(WebApplication app)
     {
         var g = app.MapGroup("/api/admin").RequireAuthorization(AuthEndpoints.UploaderPolicy);
+        AdminConversationEndpoints.Map(g);
 
         g.MapGet("/users", async (AppDb db, IOptions<AuthOptions> opts, CancellationToken ct) =>
         {

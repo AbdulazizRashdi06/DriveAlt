@@ -40,6 +40,7 @@ function History({ activeId, onPick }: { activeId?: string; onPick?: () => void 
 }
 
 function Composer({ big, onSend, busy }: { big?: boolean; onSend: (t: string) => void; busy: boolean }) {
+  const { me } = useApp()
   const [text, setText] = useState('')
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -57,6 +58,10 @@ function Composer({ big, onSend, busy }: { big?: boolean; onSend: (t: string) =>
         <button className="candy hide-sm" type="submit" disabled={busy || !text.trim()}>Go fetch!</button>
         <button className="candy rnd show-sm" type="submit" aria-label="Send" disabled={busy || !text.trim()}><IconSend size={20} /></button>
       </div>
+      {me?.role !== 'uploader' && <div className="chat-privacy">
+        {me?.role === 'guest' ? 'If you sign in, admins can review these chats under your university ID.'
+          : 'Admins can review saved chats under your university ID.'}
+      </div>}
     </form>
   )
 }

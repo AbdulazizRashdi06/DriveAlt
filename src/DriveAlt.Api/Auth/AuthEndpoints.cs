@@ -36,11 +36,15 @@ public static partial class AuthEndpoints
 
     public sealed record RequestCodeBody(string UniId);
     public sealed record VerifyBody(string UniId, string Code);
-    public sealed record MeDto(Guid Id, string UniId, string Email, string Role, string Initials);
+    public sealed record MeDto(Guid Id, string UniId, string Email, string Role, string Initials, bool CanReviewChats);
 
-    public static MeDto ToDto(User u) => u.Role == Roles.Guest
-        ? new(u.Id, "Guest", "", u.Role, "G")
-        : new(u.Id, u.UniId, u.Email, u.Role, Initials(u.UniId));
+    // A promotion in People & roles must never grant access to students' private chats.
+    internal static bool CanReviewChats(User? user, AuthOptions auth) =>
+        user is { Role: Roles.Uploader } && auth.Uploaders.Contains(user.UniId, StringComparer.OrdinalIgnoreCase);
+
+    private static MeDto ToDto(User u, AuthOptions auth) => u.Role == Roles.Guest
+        ? new(u.Id, "Guest", "", u.Role, "G", false)
+        : new(u.Id, u.UniId, u.Email, u.Role, Initials(u.UniId), CanReviewChats(u, auth));
 
     private static string Initials(string uniId) => uniId.Replace("-", "")[^2..];
 
@@ -118,7 +122,7 @@ public static partial class AuthEndpoints
                 await ForgetGuestAsync(db, guestId, keepChatsFor: user.Id, ct);
 
             await SignInAsync(http, user);
-            return Results.Ok(ToDto(user));
+            return Results.Ok(ToDto(user, o));
         }).RequireRateLimiting("otp");
 
         // "Continue as a guest": a session backed by a guest row, so chats work like a student's without a uni ID.
@@ -127,12 +131,12 @@ public static partial class AuthEndpoints
             if (!opts.Value.GuestAccess)
                 return Results.Json(new { error = "Guest access is off. Sign in with your uni ID." }, statusCode: 403);
             if (http.User.UserId() is { } id && await db.Users.FindAsync([id], ct) is { } current)
-                return Results.Ok(ToDto(current));
+                return Results.Ok(ToDto(current, opts.Value));
             var guest = new User { UniId = "guest-" + Guid.NewGuid().ToString("N"), Email = "", Role = Roles.Guest, LastLoginAt = DateTime.UtcNow };
             db.Users.Add(guest);
             await db.SaveChangesAsync(ct);
             await SignInAsync(http, guest);
-            return Results.Ok(ToDto(guest));
+            return Results.Ok(ToDto(guest, opts.Value));
         }).RequireRateLimiting(GuestRateLimit);
 
         g.MapPost("/logout", async (HttpContext http, AppDb db, CancellationToken ct) =>
@@ -144,13 +148,14 @@ public static partial class AuthEndpoints
             return Results.Ok();
         });
 
-        g.MapGet("/me", async (HttpContext http, AppDb db, CancellationToken ct) =>
+        g.MapGet("/me", async (HttpContext http, AppDb db, IOptions<AuthOptions> opts, CancellationToken ct) =>
         {
+            http.Response.Headers.CacheControl = "private, no-store";
             // 204 = signed out (not an error: the SPA asks this on every load).
             var id = http.User.UserId();
             if (id is null) return Results.NoContent();
             var user = await db.Users.FindAsync([id.Value], ct);
-            return user is null ? Results.NoContent() : Results.Ok(ToDto(user));
+            return user is null ? Results.NoContent() : Results.Ok(ToDto(user, opts.Value));
         });
 
         if (app.Environment.IsDevelopment())

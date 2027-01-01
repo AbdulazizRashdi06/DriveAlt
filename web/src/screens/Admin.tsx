@@ -1,4 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router'
+import { IconChat } from '../ui/Icons'
 import { api } from '../lib/api'
 import { useApp } from '../lib/app'
 import { ReportsInbox } from '../ui/ReportsInbox'
@@ -25,7 +27,10 @@ export function Admin() {
   return (
     <main className="page-main">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <h1 className="disp" style={{ margin: 0, fontSize: 44, lineHeight: 1 }}>People & reports</h1>
+        <div className="report-title">
+          <h1 className="disp" style={{ margin: 0, fontSize: 44, lineHeight: 1 }}>People & reports</h1>
+          {me?.canReviewChats && <Link className="candy c-yellow" to="/admin/conversations"><IconChat /> Student conversations</Link>}
+        </div>
         <span style={{ font: "800 16px/1.4 'Nunito', sans-serif", color: '#7A5A3A' }}>Uploaders can upload and inspect. Everyone in the batch can search, browse and save.</span>
       </div>
       {s && (
