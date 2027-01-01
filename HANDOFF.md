@@ -4,6 +4,8 @@
 
 ## 1. Header
 
+**2027-01-01, Codex, `codex/handoff-resume-20270101`, based on `3541cf5` (open PR #62), main and live code `298e4f6`.** This docs-only correction follows #62. Earlier dates below are historical snapshots.
+
 **Current update: 2026-11-08, Claude Code, `claude/guest-mode`; base main `298e4f6` (PR #61, refusals name Abdulaziz, merged).** The owner decided sign-in is optional: "i wanna make login optional in home screen you can continue as a guest". This branch adds **Continue as a guest** (section 2). Written for after it merges and deploys; merge needs the owner's OK. **Overlaps open PR #21** (same auth/login files; section 7). **Guest chat is on by default with limits; the owner has not yet confirmed that cost choice** (section 7).
 
 **Current update: 2026-11-07, Claude Code, `claude/refusal-names-abdulaziz`; base main `08cc8b4` (PR #60, which follows PR #59).** The owner approved merging #59 and #60 ("Yes, merge both"), and both are merged; their deploy evidence is in section 2. This branch makes refusals say, in the model's own words, that Abdulaziz told it not to (owner: "he didnt say abdulaziz told me not to"). Written for after it merges and deploys; merge needs the owner's OK.
@@ -26,10 +28,9 @@
 |---|---|
 | Project | DriveAlt: the GUtech Year 2 batch drive (CS / CYS / AI) as a web app. Live at https://drivealt.tryzarqa.com |
 | Repo | `AbdulazizRashdi06/DriveAlt` (**public**), local `C:\Projects\DriveAlt` |
-| Branch / base | `claude/guest-mode` (code + docs), base main `298e4f6` (PR #61). Live code per the 2026-11-07 deploy record: `298e4f6`; not re-checked by SSH on 2026-11-08 (port 22 refused). |
-| Updated | 2026-11-08, Claude Code; optional sign-in / guest mode |
-
-| Purpose of this update | Record the owner's sign-in decision and the guest mode that implements it. |
+| Branch / base | `codex/handoff-resume-20270101` on `claude/guest-mode` at `3541cf5` |
+| Updated | 2027-01-01, Codex |
+| Purpose | Correct the deployment and processing snapshot after the read-only resume checks. |
 
 **2026-10-26/27 outage, fixed and deployed (PR #22, run 40590404639, 2026-10-27 ~21:58 UTC):** https://drivealt.tryzarqa.com returned **Cloudflare 525** after a Zarqa deploy replaced the shared Caddyfile without DriveAlt's route. Every DriveAlt deploy now restores the block (`deploy/ensure-caddy.sh`), and `caddy-guard.yml` re-checks it every 15 minutes. Details in section 3, 2026-10-27. **The permanent fix (Zarqa PR #6, `abebc56`) is merged and present in the owner's local checkout.** Keep the guard until a later authorized Zarqa deploy is verified to preserve the route (open thread 2).
 
@@ -40,6 +41,10 @@
 **In one line (Codex, PR #58):** Inspect repair PR #57 is deployed as `b839ab0`, with passing CI and healthy public/AI endpoints. Seven earlier HEIC failures are ready; the remaining zero-byte PDF needs a valid replacement. PR #21 remains separate open work.
 ## 2. State of the world
 
+**Verified 2027-01-01 before PR #62.** Section 9's Git and SSH checks found main, the configured image and `docker inspect` in agreement at `298e4f659dc53ef7d64f9790a190b50218422e02 running` (PR #61). Public health returned `{"ok":true}`, gateway `{"signedIn":true}`, hash prefix `ef0e322e17be2943`, HEIC `libde265 HEVC decoder, version 1.0.15`. Both Git ancestor checks passed and AutoScanGap count was 2. `gh pr list` showed #21 and #62 open. Local Zarqa ancestry is **unknown** on this Mac (`../LostraAi` missing). Documentation check `git diff --check` passed (exit 0). Application tests **unknown** for this docs-only update, no rerun.
+
+**Processing.** Section 9 records the current counts. SQL grouping files with pages by status found `failed|32|2026-11-11|2026-12-30|441|383` (file count, first and last creation dates, missing page and question vectors) and `ready|411|2026-10-23|2026-10-31|0|0`. All missing vectors belong to failed files created after the November backfill. Two additional failed files have zero pages. Of 48 failed process jobs, categorizing error strings with `ILIKE` gave 25 Gemini, 7 Codex, 13 codec, 2 empty stream and 1 other. Root causes for the new failures are unverified.
+
 **Guest mode (Claude Code, `claude/guest-mode`, not deployed):** the sign-in screen offers **Continue as a guest** next to the uni-ID email code.
 - **How a guest exists:** `POST /api/auth/guest` creates a `users` row with role `guest` (`UniId` `guest-<32 hex>`, empty email) and signs it in with the normal 30-day cookie (`Auth/AuthEndpoints.cs`). Every existing endpoint therefore works unchanged (`RequiredUserId()`, `conversations.user_id`). No migration: conversations and bookmarks have no FK to `users`. `/api/auth/me` shows a guest as uniId `Guest`, initials `G`.
 - **What guests can do:** browse, search, open files and pages, download, and chat. **Saving and reporting need a uni ID:** `/api/bookmarks` and `POST /api/reports` use the new `member` policy (signed in and not a guest), so guests get 403. The UI keeps the Save and Report buttons, but they show a "Sign in with your uni ID…" toast; the Saved tab shows a sign-in prompt and doesn't call the API.
@@ -49,7 +54,7 @@
 - **Signing in from a guest session** moves the guest's chats to the account and deletes the guest row. **Ending a guest session** (menu → End guest session) deletes the guest row and its chats.
 - **Tests:** backend `GuestApiTests.cs` (5 API cases; they need Postgres and **run in CI only**) and `GuestLimitTests.cs` (3 unit cases). Frontend `web/src/screens/Guest.test.tsx` (9 cases). Local results, 2026-11-08: `dotnet build` succeeded; `dotnet test --filter "...GuestLimitTests|CodexTests|DeepSeekTests|MappingTests|GuardrailTests"` → `Passed! - Failed: 0, Passed: 32`; `npx tsc -b` exit 0; `npx vitest run` → `Test Files 11 passed`, `Tests 47 passed`; `BASE_URL=http://127.0.0.1:5177 node e2e/guest.mjs` (stand-in API, Edge) → desktop and phone, guest chat on and off, all `ok`. API tests: **unknown** until CI runs on the PR.
 
-**Refusals name Abdulaziz (Claude Code, `claude/refusal-names-abdulaziz`, not deployed):** the owner saw "1 + 1" refused without the bot saying Abdulaziz told it not to. Cause: prompt rule 10 said "avoid canned slogans and blaming the owner", and the reply writer said "Do not blame anyone" (`ChatService.cs`, before this branch). Both were added after the owner rejected the hardcoded Abdulaziz refusal line on 2026-10-28. Now rule 1 tells the model to say, in its own words each time, that Abdulaziz told it not to, with no fixed line. Rule 10 and the reply writer allow mentioning him only when declining. The fallback refusal action asks for the same thing. Plain arithmetic is named as a solve request. New test `Refusals_are_told_to_name_abdulaziz_in_the_models_own_words` runs in CI; locally only `dotnet build` passed (0 errors). Real DeepSeek wording is unverified until live.
+**Refusals name Abdulaziz (Claude Code, `claude/refusal-names-abdulaziz`, deployed in PR #61):** the owner saw "1 + 1" refused without the bot saying Abdulaziz told it not to. Cause: prompt rule 10 said "avoid canned slogans and blaming the owner", and the reply writer said "Do not blame anyone" (`ChatService.cs`, before this branch). Both were added after the owner rejected the hardcoded Abdulaziz refusal line on 2026-10-28. Now rule 1 tells the model to say, in its own words each time, that Abdulaziz told it not to, with no fixed line. Rule 10 and the reply writer allow mentioning him only when declining. The fallback refusal action asks for the same thing. Plain arithmetic is named as a solve request. New test `Refusals_are_told_to_name_abdulaziz_in_the_models_own_words` runs in CI; locally only `dotnet build` passed (0 errors). Real DeepSeek wording is unverified until live.
 
 **PRs #59 and #60 merged, 2026-11-07 (Claude Code, owner: "Yes, merge both"):** PR #59 head `2f8c193` passed CI run `42391558443` (backend `Passed! - Failed: 0, Passed: 110`; frontend 10 test files passed) and merged as `89a685ac4e92195a16e5f8f6fd6614c2b436aede`. PR #60 head `5c997b3` passed CI run `42391869442` (backend `Passed! - Failed: 0, Passed: 111`; frontend 10 files) and, retargeted to `main`, merged as `08cc8b45d04d96045394298bad0f87705e9bfa21`. Main deploy runs: `42392049572` for `89a685a`; the run for `08cc8b4` follows. Run `42392049572` passed test (`128461475121`), build (`128461475301`) and deploy (`128462305584`). Run `42392066905` for `08cc8b4`: passed build (`128462651306`), test (`128462651577`; backend `Passed! - Failed: 0, Passed: 111`, frontend 10 files) and deploy (`128463259766`, log `DriveAlt is up`). Independent SSH afterwards: configured and running image `ghcr.io/abdulazizrashdi06/drivealt:08cc8b45d04d96045394298bad0f87705e9bfa21` (`running`), public health `{"ok":true}`, gateway `{"signedIn":true}`, gateway hash prefix `ef0e322e17be2943`. The served JS bundle contains the "not embedded" text.
 
@@ -402,6 +407,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 
 ## 3. What was done
 
+**2027-01-01, Codex** verified the PR #61 rollout and reconciled the new failed files and vector gaps with the November backfill. Fixed a literal `\n` in the resume SQL. No production changes.
+
 **2026-11-08, Claude Code (`claude/guest-mode`):** implemented optional sign-in with a guest mode, as described in section 2. Resume check on 2026-11-08: `origin/main` contains `1e13a87` (exit 0), `AutoScanGap` count 2, latest code commit `298e4f6` (PR #61 merge), open PRs only #21, public health `{"ok":true}`. SSH to the VPS was refused (port 22), so the running image, gateway and SQL checks were not repeated.
 
 **2026-11-07, Claude Code - merged #59/#60; refusals name Abdulaziz:** after both PRs passed CI, merged #59 normally, retargeted #60 to `main` and merged it. On the owner's screenshot of "1 + 1" refused without naming him, traced the cause to the "don't blame the owner" wording and changed the prompt on `claude/refusal-names-abdulaziz`.
@@ -709,6 +716,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 
 ## 6. File inventory
 
+**2027-01-01** Only `HANDOFF.md` changes relative to PR #62.
+
 **Guest mode (`claude/guest-mode`):** `src/DriveAlt.Api/Auth/AuthEndpoints.cs` (`/api/auth/guest`, `MemberPolicy`, guest merge/cleanup), `Auth/GuestLimits.cs` (new), `Program.cs` (policies, limiters, middleware order, `/api/config`), `Data/Entities.cs` (`Roles.Guest`), `Infrastructure/Options.cs` (`AuthOptions.Guest*`), `Infrastructure/RoleCache.cs`, `Chat/ChatEndpoints.cs`, `Bookmarks/BookmarkEndpoints.cs`, `Reports/ReportEndpoints.cs`, `Admin/AdminEndpoints.cs`; `.github/workflows/deploy.yml` (optional `GUEST_*` variables); `web/src/screens/{Login,Saved}.tsx`, `web/src/ui/{Layout,ReportButton,ResultCard,Viewer}.tsx`, `web/src/lib/{api.ts,app.tsx,home.ts,saved.ts}`, `web/src/App.tsx`, `web/src/styles/app.css`; tests `tests/DriveAlt.Api.Tests/{GuestApiTests,GuestLimitTests}.cs`, `ApiFactory.cs` (`GuestChatPerHour=3`), `web/src/screens/Guest.test.tsx`, `web/e2e/guest.mjs`; `README.md`.
 
 **Refusals name Abdulaziz (`claude/refusal-names-abdulaziz`, merged as PR #61):** `src/DriveAlt.Api/Chat/ChatService.cs` (prompt rules 1 and 10, reply writer, fallback refusal action), `docs/AI-AGENTS.md`, test `tests/DriveAlt.Api.Tests/RefusalPromptApiTests.cs`.
@@ -768,6 +777,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 
 ## 7. Open threads
 
+**2027-01-01** The latest snapshot has 34 failed files. The older one-failure snapshot is historical. No retry, re-embedding or file replacement has been performed as part of this check. Claude Code owns PRs #21 and #62.
+
 **New, 2026-11-08 (Claude Code, `claude/guest-mode`):**
 - **Owner to confirm guest chat cost:** guest chat is on with 30 turns per IP per hour and 1000 per day for all guests. If the owner wants guests to browse only, set the GitHub variable `GUEST_CHAT=false`; to change the limits, set `GUEST_CHAT_PER_HOUR` / `GUEST_CHAT_PER_DAY`. Variables apply on the next deploy.
 - **Overlap with PR #21** (`claude/pick-fix-and-owner-login`, open): both change `Auth/AuthEndpoints.cs`, `Infrastructure/Options.cs`, `web/src/screens/Login.tsx`, `web/src/styles/app.css`, `tests/DriveAlt.Api.Tests/ApiFactory.cs`, `.github/workflows/deploy.yml` and this page. Whichever merges second needs a rebase. PR #21's fixed-code "student view" account may be less needed now that anyone can look around as a guest; that's the owner's call. Nobody pushed to #21's branch.
@@ -787,9 +798,9 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 
 **Unverified after deploy, PR #53:** with sync on, the uploader panel's "Last checked" time should move about once a minute. Nobody has watched it in production yet.
 
-**Latest state:** PRs #44–#55 are merged; #55 deployment is verified. This dependent docs correction merges with [skip ci]; PR #21 remains open. The Year 1 ownership/checkpoints below are historical claims not revalidated by this deployment task; do not overlap their files or treat preparation as import-ready.
+**Historical state:** PRs #44–#55 are merged; #55 deployment is verified. This dependent docs correction merges with [skip ci]; PR #21 remains open. The Year 1 ownership/checkpoints below are historical claims not revalidated by this deployment task; do not overlap their files or treat preparation as import-ready.
 
-**Current failure:** the latest file snapshot has 411 ready / 1 failed (Database Systems empty PDF, 0 bytes / 0 pages); seven old HEIC failures have completed. Latest pre-#57-deploy job snapshot has 545 done / 15 failed / 85 queued / 2 running and no held/paused rows. Queue counts are dynamic; Codex did not enqueue/retry that work. Those queued/running jobs were Claude Code's owner-approved `reembed` backfill (section 2), all done by ~16:30 UTC. Do not replace the empty file or alter jobs implicitly.
+**2026-11-07 snapshot:** there were 411 ready / 1 failed (Database Systems empty PDF, 0 bytes / 0 pages); seven old HEIC failures have completed. Latest pre-#57-deploy job snapshot has 545 done / 15 failed / 85 queued / 2 running and no held/paused rows. Queue counts are dynamic; Codex did not enqueue/retry that work. Those queued/running jobs were Claude Code's owner-approved `reembed` backfill (section 2), all done by ~16:30 UTC. Do not replace the empty file or alter jobs implicitly.
 
 **Parallel partition ownership:** coordinator `/root/terra_year1_resume` owns root photo/scan outputs and canonical merge; `/root/year1_calculus_native` owns Calculus native PDFs and `workers/year1_calculus_native/`; reused `/root/terra_batch8` owns all other native PDFs and `workers/year1_other_native/`. Do not run the coordinator's generic native queue over either partition. Preserve completed results/aliases; resolve question/crop and answer-safety flags before calling preparation complete. Parent still owns the independent recorded random-15 check and conditional import.
 
@@ -822,6 +833,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 
 ## 8. Continuation plan
 
+**2027-01-01** This docs-only update follows #62 and should merge with `[skip ci]` after owner approval. Check the latest code image against section 9 again after #62 deploys. Investigating failed processing is separate work.
+
 **2026-11-08, Claude Code, `claude/guest-mode`:** PR open into `main`; CI must pass (it runs the Postgres API tests). Then it waits for the owner's merge OK (code change: normal merge, not `[skip ci]`) and the owner's answer on guest chat cost. If PR #21 merges first, rebase this branch on it and keep both the fixed codes and the guest button.
 
 **2026-11-07, Claude Code, `claude/refusal-names-abdulaziz`:** PR open; after CI it waits for the owner's merge OK (a normal merge, since it changes code). After deploy, check live: "1 + 1" should get a refusal naming Abdulaziz, and the maps question (PR #60) should show nothing unrelated.
@@ -850,7 +863,7 @@ git merge-base --is-ancestor 1e13a87ec9b5833e14ee893f8db7b5df90c4349c origin/mai
 git grep -c "AutoScanGap" origin/main -- src/DriveAlt.Api/Import/DriveSync.cs
 # Expect count 2 (PR #53, merged 2026-11-07), unless later code changes it.
 git log -1 --first-parent --format=%H origin/main -- . ':(exclude)*.md'
-# Latest verified code/image: b839ab03ddd941890a3e51cb002226da186b29d0 (2026-11-07).
+# Latest verified code/image: 298e4f659dc53ef7d64f9790a190b50218422e02 (2027-01-01).
 # git merge-base --is-ancestor 2a5b7fbd21c622e8a8b1f589257e00c43aceb49e origin/main must exit 0 (PR #57).
 # PR #59 merged as 89a685a, PR #60 as 08cc8b4, PR #61 as 298e4f6 (2026-11-07); expect 298e4f6 or later here and as the image tag.
 # Once claude/guest-mode merges and deploys, expect its merge commit, and
@@ -858,14 +871,12 @@ git log -1 --first-parent --format=%H origin/main -- . ':(exclude)*.md'
 git grep -c "GuestChatPerDay" origin/main -- src/DriveAlt.Api/Infrastructure/Options.cs
 # Expect 1 once claude/guest-mode is merged (no match before).
 # Later docs-only merges must not change the running image.
-git -C C:/Projects/LostraAi merge-base --is-ancestor abebc56 HEAD
+# On the Windows machine with the sibling checkout only
+if (Test-Path C:/Projects/LostraAi/.git) { git -C C:/Projects/LostraAi merge-base --is-ancestor abebc56 HEAD }
 # Expect exit 0: local Zarqa contains the permanent Caddy fix.
 gh pr list -R AbdulazizRashdi06/DriveAlt --state open --json number,headRefName
-# #21 claude/pick-fix-and-owner-login remains open unless owner merges/closes it.
-# claude/guest-mode stays open until the owner merges it.
-# After ordered docs merges, #21 remains open. Re-check rather than assuming this list is fixed.
-# PRs #25–#57 are merged; this rollout record is a docs-only [skip ci] merge.
-# gh is unauthenticated in this Codex runtime: use GitHub search_prs with
+# Snapshot before this branch on 2027-01-01 had #21 and #62. Check current state.
+# If gh is unavailable, use GitHub search_prs with
 # query repo:AbdulazizRashdi06/DriveAlt is:open instead. Do not read auth files.
 ```
 
@@ -886,19 +897,19 @@ docker compose --env-file generated.env --env-file .env exec -T db psql -U drive
   -c "select count(*) filter (where error is null and extracted) read_ok, count(*) filter (where error is not null) read_offline from pages" \
   -c "select state, count(*), count(*) filter (where error like 'Held:%') held, count(*) filter (where error like 'Paused:%') paused from jobs group by state order by state" \
   -c "select c.slug, count(*) filter (where not p.extracted) unread from pages p join files f on f.id=p.file_id join courses c on c.id=f.course_id where c.semester=1 and c.slug <> 'its' group by c.slug order by c.slug" \
-  -c "select label, count(*) from regions group by label order by 1" \n  -c "select (select count(*) from pages where embedding is null) pages_unembedded, (select count(*) from regions where label='question' and embedding is null) questions_unembedded"
-# Expect 0 and 0 (backfilled 2026-11-07). New gaps mean Gemini 429s during tagging; see open threads.
-# Latest verified image: b839ab0; read-only laptop SSH succeeded 2026-11-07.
-# Snapshot (dynamic, investigate changes rather than requiring exact counts):
-# files ready 411 / 9682 pages, failed 1 / 0 pages;
-# pages read_ok 9678 / with error 4; regions question 2719;
-# jobs done 545, failed 15, queued 85, running 2; no held/paused rows (pre-deploy snapshot; the queued/running rows were the reembed backfill).
-# After the backfill (~16:30 UTC): reembed 161 done, nothing queued/held/paused.
-# Semester 1 excluding ITS: zero unread; messages.more_commentary exists.
+  -c "select label, count(*) from regions group by label order by 1" \
+  -c "select (select count(*) from pages where embedding is null) pages_unembedded, (select count(*) from regions where label='question' and embedding is null) questions_unembedded"
+# Snapshot 2027-01-01. Investigate changes as counts are dynamic.
+# Files ready 411 / 9682 pages, failed 34 / 441 pages.
+# Pages read_ok 10086 / with error 19, regions question 3102.
+# Missing vectors 441 pages / 383 questions, all in failed files.
+# Jobs done 656, failed 48, no queued/running/held/paused rows.
+# Semester 1 excluding ITS unread 8 data-structures, 10 probability-statistics,
+# zero elsewhere. messages.more_commentary exists.
 # Earlier held-job/sync-switch counts are historical; current sync switches were not queried.
 # These aggregate checks do not establish answer-text safety or crop quality.
 docker compose --env-file generated.env --env-file .env logs --since 24h --no-log-prefix app 2>&1 | grep -c 'AI paused'
-# Latest count 0 on 2026-11-07. grep exits 1 for zero matches.
+# Latest count 0 on 2027-01-01. grep exits 1 for zero matches.
 ```
 
 SSH identity: `~/.ssh/zarqa_vps`, account `deploy@173.249.40.122`. Port 22 can be blocked on campus Wi-Fi. These checks are reads; rollback commands below mutate the VPS and require owner approval.
