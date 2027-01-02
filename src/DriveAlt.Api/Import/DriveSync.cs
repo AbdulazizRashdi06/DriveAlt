@@ -115,7 +115,12 @@ public sealed class DriveSyncService(AppDb db, DriveImporter importer, ILogger<D
                             new DriveSyncSeenFile { FolderId = entry.Id, Id = i.Id, Name = i.Name, Importable = DriveImporter.CanImport(i) }));
                         await db.SaveChangesAsync(ct);
                         foreach (var child in items.Where(i => i.Kind == "folder").OrderBy(i => i.Name))
+                        {
+                            // An unpacked Goodnotes archive contains internal records with no extension.
+                            // They are not loose course uploads and retrying them breaks every recursive scan.
+                            if (child.Name.Trim().EndsWith(".goodnotes (Unzipped Files)", StringComparison.OrdinalIgnoreCase)) continue;
                             queue.Enqueue((child.Id, entry.Id, child.Name, [.. entry.Segments, child.Name.Trim()]));
+                        }
                         var fresh = items.Where(i => DriveImporter.CanImport(i) && !seenFiles.Contains(i.Id))
                             .OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase).ToList();
                         var photos = fresh.Where(i => DocumentConverter.IsImage(i.Name)).ToList();
@@ -267,6 +272,22 @@ public static class DriveSyncEndpoints
     /// </summary>
     public sealed record FolderStatus(string State, int Files, int Missing, int Working, int Failed);
 
+    // A replacement Drive has different IDs but often identical paths. Keep historical rows
+    // for the old imports, while only displaying folders connected to the configured root.
+    internal static List<DriveSyncFolder> SourceTree(List<DriveSyncFolder> folders)
+    {
+        var children = folders.ToLookup(f => f.ParentId);
+        var result = new List<DriveSyncFolder>();
+        var root = folders.FirstOrDefault(f => f.Id == DriveImporter.Year2FolderId);
+        if (root is null) return result;
+        var seen = new HashSet<string> { root.Id };
+        result.Add(root);
+        for (var i = 0; i < result.Count; i++)
+            foreach (var child in children[result[i].Id])
+                if (seen.Add(child.Id)) result.Add(child);
+        return result;
+    }
+
     internal static async Task<Dictionary<string, FolderStatus>> StatusesAsync(AppDb db, List<DriveSyncFolder> folders, CancellationToken ct)
     {
         var seen = await db.DriveSyncSeenFiles.AsNoTracking().Where(f => f.Importable).ToListAsync(ct);
@@ -314,7 +335,7 @@ public static class DriveSyncEndpoints
         g.MapGet("/", async (DriveSyncService sync, AppDb db, CancellationToken ct) =>
         {
             var state = await sync.StateAsync(ct);
-            var folders = await db.DriveSyncFolders.AsNoTracking().ToListAsync(ct);
+            var folders = SourceTree(await db.DriveSyncFolders.AsNoTracking().ToListAsync(ct));
             var statuses = await StatusesAsync(db, folders, ct);
             return Results.Ok(new { state.Enabled, state.ScanRequested, state.StartedAt, state.FinishedAt, state.Error, state.Imported,
                 folders = folders.OrderBy(f => string.Join('/', f.Segments), StringComparer.OrdinalIgnoreCase).Select(f => new
