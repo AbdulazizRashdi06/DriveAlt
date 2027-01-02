@@ -4,6 +4,8 @@
 
 ## 1. Header
 
+**2027-01-02, Codex, `codex/year2-sync-handoff`, based on `3584529` (#63).** Standalone PR #65 merged and deployed to main as `f236e23`. This documentation follow-up must merge after #63. Keep #65’s sync changes and resolve the older notes in favor of the deployment evidence below.
+
 **2027-01-01, Codex, `codex/handoff-resume-20270101`, based on `3541cf5` (open PR #62), main and live code `298e4f6`.** This docs-only correction follows #62. Earlier dates below are historical snapshots.
 
 **Current update: 2026-11-08, Claude Code, `claude/guest-mode`; base main `298e4f6` (PR #61, refusals name Abdulaziz, merged).** The owner decided sign-in is optional: "i wanna make login optional in home screen you can continue as a guest". This branch adds **Continue as a guest** (section 2). Written for after it merges and deploys; merge needs the owner's OK. **Overlaps open PR #21** (same auth/login files; section 7). **Guest chat is on by default with limits; the owner has not yet confirmed that cost choice** (section 7).
@@ -40,6 +42,12 @@
 
 **In one line (Codex, PR #58):** Inspect repair PR #57 is deployed as `b839ab0`, with passing CI and healthy public/AI endpoints. Seven earlier HEIC failures are ready; the remaining zero-byte PDF needs a valid replacement. PR #21 remains separate open work.
 ## 2. State of the world
+
+**Production at 2027-01-02 UTC.** Only the approved sync fix shipped. PR #65 run [53301505411](https://github.com/AbdulazizRashdi06/DriveAlt/actions/runs/53301505411) passed on `02b85f6` with 113 backend tests, 3 gateway tests, 38 frontend tests, HEIC, TypeScript and Vite. Main run [53301905839](https://github.com/AbdulazizRashdi06/DriveAlt/actions/runs/53301905839) passed test, build and deploy. `docker inspect` returned `f236e23c56b7faf3cebe5328254f3245355623bd running` and public health returned `{"ok":true}`. No local application tests.
+
+**Sync.** The new public Year 2 tree has 124 listed folders and 705 files, including 643 importable items. The 13:18:40 UTC scan imported three Data Structures files. SQL against `files` and `drive_sync_items` verified all three SHA-256 checksums and 445 prior records. The next automatic scan finished at 13:20:07 UTC with no error, zero imports and zero missing eligible IDs. The two semester switches are enabled recursively. Files remain in the app if removed from Drive.
+
+**Page indexing remains separate.** The 13:20 UTC SQL snapshot showed 411 ready, 34 old failures and three new files reading (156 pages). By 13:21 UTC, all three new jobs had returned HTTP 502 from the page reader and entered automatic retry (two running and one queued). The gateway health check returned signedIn true. Its generic 502 message does not identify the cause (`gateway.mjs` lines 76–77 and 124–125). Final extraction status unknown. Check the three new jobs before considering any separate recovery. No manual retries, credential changes or shared gateway intervention.
 
 **Verified 2027-01-01 before PR #62.** Section 9's Git and SSH checks found main, the configured image and `docker inspect` in agreement at `298e4f659dc53ef7d64f9790a190b50218422e02 running` (PR #61). Public health returned `{"ok":true}`, gateway `{"signedIn":true}`, hash prefix `ef0e322e17be2943`, HEIC `libde265 HEVC decoder, version 1.0.15`. Both Git ancestor checks passed and AutoScanGap count was 2. `gh pr list` showed #21 and #62 open. Local Zarqa ancestry is **unknown** on this Mac (`../LostraAi` missing). Documentation check `git diff --check` passed (exit 0). Application tests **unknown** for this docs-only update, no rerun.
 
@@ -407,6 +415,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 
 ## 3. What was done
 
+**2027-01-02, Codex.** PR #65 switched to the Year 2 child of Gutech resources. Before enabling imports, a rolled-back comparison matched 640 known items and left three. A guarded transaction linked copied IDs to existing records and enabled both semester folders recursively. Neither source Drive nor old processing jobs changed.
+
 **2027-01-01, Codex** verified the PR #61 rollout and reconciled the new failed files and vector gaps with the November backfill. Fixed a literal `\n` in the resume SQL. No production changes.
 
 **2026-11-08, Claude Code (`claude/guest-mode`):** implemented optional sign-in with a guest mode, as described in section 2. Resume check on 2026-11-08: `origin/main` contains `1e13a87` (exit 0), `AutoScanGap` count 2, latest code commit `298e4f6` (PR #61 merge), open PRs only #21, public health `{"ok":true}`. SSH to the VPS was refused (port 22), so the running image, gateway and SQL checks were not repeated.
@@ -602,6 +612,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 
 ## 4. User decisions
 
+**2027-01-02.** Owner approved an isolated deployment after CI, independent of #62–64. Sync both Year 2 semesters into the app, adding missing files only. Other years, uploads back to Drive and account changes are outside this task.
+
 - **2026-11-08, sign-in optional:** owner: "i wanna make login optional in home screen you can continue as a guest". This settles the "sign-in requirement" that section 7 listed as pending since 2026-10-25. Guest chat cost and limits were chosen by Claude Code (section 5) and still need the owner's confirmation (section 7). Merge needs the owner's OK.
 - **2026-11-07, refusals name Abdulaziz:** owner, on a screenshot of the bot refusing "1 + 1": "he didnt say abdulaziz told me not to". The bot should say Abdulaziz told it not to when it declines to solve, hint or check. This supersedes the 2026-10-28 prompt wording against "blaming the owner" but not that decision's core: the line is still written by the model each time, never a fixed server string.
 - **2026-11-07, merge both:** owner said "Yes, merge both" for PRs #59 and #60, after #60's CI. Done.
@@ -682,6 +694,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 
 ## 5. Judgment calls (made without asking)
 
+**2027-01-02.** File IDs changed across Drives. Matched 634 files by content checksum, five native Docs by prior course path and exported name, and one empty PDF to the existing empty record. Photo parts were matched individually. Keep the private inventory out of Git. Unpacked Goodnotes internals are excluded from recurring discovery.
+
 - **2026-11-08, guest as a real row:** a guest gets a `users` row (role `guest`) instead of anonymous endpoints. Chats need a `user_id`, and a row lets every existing endpoint, the cookie and `RoleCache` work unchanged with no migration. Cost: one small row per guest session; nothing prunes old guest rows yet (section 7).
 - **2026-11-08, guest chat on, with limits:** guests can chat because chat is the home screen. Bounded by 30 turns per IP per hour and 1000 guest turns per day in total. Rough worst case (**hypothesis**, not measured): a turn is a few DeepSeek calls plus one Gemini embedding, so on the order of a cent at most, and the daily ceiling caps guest spend at a few dollars a day. The owner can lower the numbers or switch guest chat off with the GitHub variables in section 2.
 - **2026-11-08, saving and reporting need sign-in:** Saved is personal and would vanish with a guest cookie; reports from anonymous visitors could flood the uploader's inbox. The buttons stay visible and explain why, rather than disappearing.
@@ -715,6 +729,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 - **2026-10-28, Codex:** as explicitly directed, model text is passed through unchanged and the old server leak filter is removed. The no-written-answers instruction remains in the model prompt; compliance therefore relies on the model. This is a material change from the previous server guardrail and is not yet verified with live DeepSeek.
 
 ## 6. File inventory
+
+**#65 on main.** `Import/DriveImporter.cs` sets the source, `Import/DriveSync.cs` restricts the panel to that tree, `DriveSyncApiTests.cs` covers discovery and archive exclusions and README links the source. This follow-up changes only `HANDOFF.md` relative to #63.
 
 **2027-01-01** Only `HANDOFF.md` changes relative to PR #62.
 
@@ -777,6 +793,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 
 ## 7. Open threads
 
+**2027-01-02.** Old processing failures remain separate from sync. Do not re-import the tree or reset the saved Drive ID links. Pre-existing PRs #21 and #62–64 have separate approval requirements.
+
 **2027-01-01** The latest snapshot has 34 failed files. The older one-failure snapshot is historical. No retry, re-embedding or file replacement has been performed as part of this check. Claude Code owns PRs #21 and #62.
 
 **New, 2026-11-08 (Claude Code, `claude/guest-mode`):**
@@ -833,6 +851,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 
 ## 8. Continuation plan
 
+**2027-01-02.** When reconciling #62–64 with main, preserve the new Year 2 source, the deployed counts and the independent guest and admin work. Merge this record after #63 with `[skip ci]` after approval.
+
 **2027-01-01** This docs-only update follows #62 and should merge with `[skip ci]` after owner approval. Check the latest code image against section 9 again after #62 deploys. Investigating failed processing is separate work.
 
 **2026-11-08, Claude Code, `claude/guest-mode`:** PR open into `main`; CI must pass (it runs the Postgres API tests). Then it waits for the owner's merge OK (code change: normal merge, not `[skip ci]`) and the owner's answer on guest chat cost. If PR #21 merges first, rebase this branch on it and keep both the fixed codes and the guest button.
@@ -851,6 +871,17 @@ Existing failed HEIC files still need uploader Retry (or a separately authorized
 
 ## 9. Resume check
 
+**Year 2 after #65.** Expect the new root and both semester rows. The root switch is off, both semesters are on recursively and the global switch is on. Check finished scans for no errors and zero imports when the source is unchanged. An in-progress scan has a null finish time. Compare the running image with the latest code merge.
+
+```sql
+select name, enabled, recursive, available from drive_sync_folders
+where id='1Xy9pFABu2S5qIjc2VGoEnioSem-SnEzs' or parent_id='1Xy9pFABu2S5qIjc2VGoEnioSem-SnEzs';
+select enabled, finished_at, error, imported from drive_sync_states;
+select count(*) as eligible, count(*) filter (where i.id is null) as missing
+from drive_sync_seen_files s join drive_sync_folders d on s.folder_id=d.id
+left join drive_sync_items i on i.id=s.id where d.available and s.importable;
+```
+
 Read the whole handoff first. Run independent checks against GitHub and the VPS; dated counts may legitimately improve, but explain discrepancies before further work. Never read secrets or the Codex auth volume.
 
 Local Git (PowerShell; metadata checks only, no local test setup):
@@ -863,7 +894,7 @@ git merge-base --is-ancestor 1e13a87ec9b5833e14ee893f8db7b5df90c4349c origin/mai
 git grep -c "AutoScanGap" origin/main -- src/DriveAlt.Api/Import/DriveSync.cs
 # Expect count 2 (PR #53, merged 2026-11-07), unless later code changes it.
 git log -1 --first-parent --format=%H origin/main -- . ':(exclude)*.md'
-# Latest verified code/image: 298e4f659dc53ef7d64f9790a190b50218422e02 (2027-01-01).
+# Latest verified code/image: f236e23c56b7faf3cebe5328254f3245355623bd (2027-01-02).
 # git merge-base --is-ancestor 2a5b7fbd21c622e8a8b1f589257e00c43aceb49e origin/main must exit 0 (PR #57).
 # PR #59 merged as 89a685a, PR #60 as 08cc8b4, PR #61 as 298e4f6 (2026-11-07); expect 298e4f6 or later here and as the image tag.
 # Once claude/guest-mode merges and deploys, expect its merge commit, and
@@ -899,14 +930,14 @@ docker compose --env-file generated.env --env-file .env exec -T db psql -U drive
   -c "select c.slug, count(*) filter (where not p.extracted) unread from pages p join files f on f.id=p.file_id join courses c on c.id=f.course_id where c.semester=1 and c.slug <> 'its' group by c.slug order by c.slug" \
   -c "select label, count(*) from regions group by label order by 1" \
   -c "select (select count(*) from pages where embedding is null) pages_unembedded, (select count(*) from regions where label='question' and embedding is null) questions_unembedded"
-# Snapshot 2027-01-01. Investigate changes as counts are dynamic.
+# Pre-switch baseline, superseded by section 2. Counts change during processing.
 # Files ready 411 / 9682 pages, failed 34 / 441 pages.
 # Pages read_ok 10086 / with error 19, regions question 3102.
 # Missing vectors 441 pages / 383 questions, all in failed files.
 # Jobs done 656, failed 48, no queued/running/held/paused rows.
 # Semester 1 excluding ITS unread 8 data-structures, 10 probability-statistics,
 # zero elsewhere. messages.more_commentary exists.
-# Earlier held-job/sync-switch counts are historical; current sync switches were not queried.
+# Current sync settings and checks appear above.
 # These aggregate checks do not establish answer-text safety or crop quality.
 docker compose --env-file generated.env --env-file .env logs --since 24h --no-log-prefix app 2>&1 | grep -c 'AI paused'
 # Latest count 0 on 2027-01-01. grep exits 1 for zero matches.
