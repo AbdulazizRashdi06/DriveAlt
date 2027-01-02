@@ -22,7 +22,8 @@ namespace DriveAlt.Api.Import;
 public sealed partial class DriveImporter(HttpClient http, AppDb db, Storage storage, IOptions<GoogleOptions> google,
     IOptions<AuthOptions> auth, ILogger<DriveImporter> log)
 {
-    public const string Year2FolderId = "1UrcEiKblimjLCU1R5SLCDIA3N4K7zBwd";
+    // Gutech resources / Year 2. Map expects the first path segment to be the semester.
+    public const string Year2FolderId = "1Xy9pFABu2S5qIjc2VGoEnioSem-SnEzs";
 
     private static readonly string[] GroupFolders = ["ai", "all", "cs and cys", "cs & cys", "cys", "cs"];
     private static readonly string[] SkipExtensions = [".mp4", ".mov", ".m4a", ".mp3", ".zip", ".rar", ".7z", ".goodnotes", ".pb", ".exe"];

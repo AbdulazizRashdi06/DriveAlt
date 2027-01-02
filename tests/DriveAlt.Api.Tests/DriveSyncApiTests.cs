@@ -174,7 +174,9 @@ public partial class ApiTests
         app.Drive.Folders[DriveImporter.Year2FolderId] = [new("rec-sem", "semester 1", "folder", null)];
         app.Drive.Folders["rec-sem"] = [new("rec-ds", "Data Structures", "folder", null)];
         app.Drive.Folders["rec-ds"] = [new("rec-top", "top paper.pdf", "file", null), new("rec-sub", "Quizzes", "folder", null)];
-        app.Drive.Folders["rec-sub"] = [new("rec-deep", "deep quiz.pdf", "file", null), new("rec-video", "talk.mp4", "file", null)];
+        app.Drive.Folders["rec-sub"] = [new("rec-deep", "deep quiz.pdf", "file", null), new("rec-video", "talk.mp4", "file", null),
+            new("rec-package", "Practice.goodnotes (Unzipped Files)", "folder", null)];
+        app.Drive.Folders["rec-package"] = [new("rec-internal", "binary-record", "file", null)];
         try
         {
             await using var scope = app.Services.CreateAsyncScope();
@@ -198,6 +200,8 @@ public partial class ApiTests
             // The subfolder was never switched on itself, but its parent covers it.
             Assert.True(await db.DriveSyncItems.AnyAsync(i => i.Id == "rec-deep"));
             Assert.True(await db.DriveSyncItems.AnyAsync(i => i.Id == "rec-top"));
+            Assert.False(await db.DriveSyncFolders.AnyAsync(f => f.Id == "rec-package"));
+            Assert.DoesNotContain("rec-internal", app.Drive.Downloads);
             var after = (await admin.GetFromJsonAsync<JsonObject>("/api/admin/drive-sync/"))!;
             Assert.True(Folder(after, "rec-ds")["recursive"]!.GetValue<bool>());
             Assert.False(Folder(after, "rec-sub")["enabled"]!.GetValue<bool>());
@@ -210,6 +214,19 @@ public partial class ApiTests
 
 public class DriveSyncTests
 {
+    [Fact]
+    public void Replacement_source_excludes_previous_folders_even_if_both_trees_are_still_available()
+    {
+        var root = new DriveSyncFolder { Id = DriveImporter.Year2FolderId, Name = "Year 2" };
+        var old = new DriveSyncFolder { Id = "previous", Name = "Year 2" };
+        var first = new DriveSyncFolder { Id = "first", ParentId = root.Id, Name = "Semester 1" };
+        var second = new DriveSyncFolder { Id = "second", ParentId = root.Id, Name = "Semester 2" };
+        var stale = new DriveSyncFolder { Id = "stale", ParentId = old.Id, Name = first.Name };
+        var course = new DriveSyncFolder { Id = "course", ParentId = first.Id, Name = "Data structures" };
+        Assert.Empty(DriveSyncEndpoints.SourceTree([old, stale]));
+        Assert.Equal([root, first, second, course], DriveSyncEndpoints.SourceTree([old, course, first, stale, root, second]));
+    }
+
     [Fact]
     public void Legacy_grouped_photos_and_tracked_source_ids_are_deduplicated_individually()
     {

@@ -4,6 +4,8 @@
 
 ## 1. Header
 
+**2027-01-02, Codex, `codex/year2-sync-source`, base `298e4f6` (#61).** The owner approved a standalone sync deployment after CI. Preserve the separate handoff entries on #62–64 when reconciling those branches.
+
 **Current update: 2026-11-07, Claude Code, `claude/refusal-names-abdulaziz`; base main `08cc8b4` (PR #60, which follows PR #59).** The owner approved merging #59 and #60 ("Yes, merge both"), and both are merged; their deploy evidence is in section 2. This branch makes refusals say, in the model's own words, that Abdulaziz told it not to (owner: "he didnt say abdulaziz told me not to"). Written for after it merges and deploys; merge needs the owner's OK.
 
 **Current update: 2026-11-07, Claude Code, `claude/chat-show-only-asked`, stacked on PR #59 (`claude/embeddings-backfill-handoff`); merge #59 first.** Owner: "take over the fact that the agent gave me stuff i didnt ask for". The chat prompt now treats search results as nearest neighbours, not matches, and keeps offering and showing in separate turns. Each search result also tells the model which of its keywords it really contains. Written for after it merges and deploys; merge needs the owner's OK. Real DeepSeek behaviour is unverified until live use.
@@ -37,6 +39,8 @@
 
 **In one line (Codex, PR #58):** Inspect repair PR #57 is deployed as `b839ab0`, with passing CI and healthy public/AI endpoints. Seven earlier HEIC failures are ready; the remaining zero-byte PDF needs a valid replacement. PR #21 remains separate open work.
 ## 2. State of the world
+
+**Year 2 source switch, 2027-01-02.** This branch targets the Year 2 child of Gutech resources. Before rollout the main image was `298e4f6` and the old sync was enabled with Semester 1 recursive. Read-only SQL returned 411 ready / 9682 pages, 34 failed / 441 pages, 656 done and 48 failed jobs. Health returned `{"ok":true}`. The new public listing returned both semesters from the VPS. `git diff --check` passed. PR CI and rollout pending at this checkpoint.
 
 **Refusals name Abdulaziz (Claude Code, `claude/refusal-names-abdulaziz`, not deployed):** the owner saw "1 + 1" refused without the bot saying Abdulaziz told it not to. Cause: prompt rule 10 said "avoid canned slogans and blaming the owner", and the reply writer said "Do not blame anyone" (`ChatService.cs`, before this branch). Both were added after the owner rejected the hardcoded Abdulaziz refusal line on 2026-10-28. Now rule 1 tells the model to say, in its own words each time, that Abdulaziz told it not to, with no fixed line. Rule 10 and the reply writer allow mentioning him only when declining. The fallback refusal action asks for the same thing. Plain arithmetic is named as a solve request. New test `Refusals_are_told_to_name_abdulaziz_in_the_models_own_words` runs in CI; locally only `dotnet build` passed (0 errors). Real DeepSeek wording is unverified until live.
 
@@ -391,6 +395,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 
 ## 3. What was done
 
+**2027-01-02, Codex.** Verified the new semester paths, compared Drive checksums with stored originals, changed the Year 2 root, scoped the panel to its tree and excluded unpacked Goodnotes internals from recursive scans. Added coverage in `DriveSyncApiTests.cs`.
+
 **2026-11-07, Claude Code - merged #59/#60; refusals name Abdulaziz:** after both PRs passed CI, merged #59 normally, retargeted #60 to `main` and merged it. On the owner's screenshot of "1 + 1" refused without naming him, traced the cause to the "don't blame the owner" wording and changed the prompt on `claude/refusal-names-abdulaziz`.
 
 **2026-11-07, Claude Code - chat stops showing unasked-for material:** traced the maps conversation's off-topic results to nearest-neighbour search plus offer-and-show in one turn. Changed the prompt (rules 4, 6, 8) and added `matched_keywords` evidence to search results, with no server filtering. Stacked on PR #59 because that PR also edits this page.
@@ -582,6 +588,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 
 ## 4. User decisions
 
+**2027-01-02.** Owner approved only the standalone sync fix after green CI and both Year 2 semesters recursively. Add missing material to DriveAlt. No writes to Google Drive, replacement of existing material, retry of failed jobs or rollout of #62–64.
+
 - **2026-11-07, refusals name Abdulaziz:** owner, on a screenshot of the bot refusing "1 + 1": "he didnt say abdulaziz told me not to". The bot should say Abdulaziz told it not to when it declines to solve, hint or check. This supersedes the 2026-10-28 prompt wording against "blaming the owner" but not that decision's core: the line is still written by the model each time, never a fixed server string.
 - **2026-11-07, merge both:** owner said "Yes, merge both" for PRs #59 and #60, after #60's CI. Done.
 - **2026-11-07, unasked-for results:** owner: "take over the fact that the agent gave me stuff i didnt ask for". Fixed in the prompt plus evidence for the model, keeping the AI-only rule (no server filter). Merge and deploy need the owner's OK.
@@ -661,6 +669,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 
 ## 5. Judgment calls (made without asking)
 
+**Year 2 cutover.** File IDs differ across the two Drives. Use verified per-part hashes to associate copied file IDs with the existing app file, including grouped photos. Native Docs lack binary checksums and use the old export mapping. Keep the links out of Git. The folder containing all four years would break semester mapping.
+
 - **2026-11-07, no relevance threshold:** a cosine-similarity cut-off would be the server deciding relevance, which the owner's AI-only rule forbids, and its value would need tuning. Instead the model gets evidence (`matched_keywords`, the "nearest, not confirmed" note) and decides. Rule 8's "never claim something doesn't exist" was softened so the model can say plainly that nothing it searched matched.
 - **2026-11-07, backfill rounds:** after the approved 137-file round, Claude Code queued two more rounds without asking again, because they covered gaps already inside the approved scope: 2 files whose embedding hit a short 429, and 22 files whose question boxes (part of the 992 counted at approval) lacked vectors.
 - **2026-11-07, what counts as "embedded":** a read page counts as embedded when it has a vector and every question box on it has one. Answer and other boxes never get vectors, so they don't count. Pages not read yet and files that aren't `ready` are never marked, because they're not expected to have vectors yet.
@@ -690,6 +700,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 - **2026-10-28, Codex:** as explicitly directed, model text is passed through unchanged and the old server leak filter is removed. The no-written-answers instruction remains in the model prompt; compliance therefore relies on the model. This is a material change from the previous server guardrail and is not yet verified with live DeepSeek.
 
 ## 6. File inventory
+
+**Year 2 switch.** `Import/DriveImporter.cs` defines the semester parent, `Import/DriveSync.cs` limits the displayed tree and skips unpacked Goodnotes folders. `tests/DriveAlt.Api.Tests/DriveSyncApiTests.cs` covers both changes. README links to the source.
 
 **Refusals name Abdulaziz (`claude/refusal-names-abdulaziz`):** `src/DriveAlt.Api/Chat/ChatService.cs` (prompt rules 1 and 10, reply writer, fallback refusal action), `docs/AI-AGENTS.md`, test `tests/DriveAlt.Api.Tests/RefusalPromptApiTests.cs`.
 
@@ -748,6 +760,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 
 ## 7. Open threads
 
+**2027-01-02, Codex, `codex/year2-sync-source`.** Standalone deployment approved after green CI. #21, #62, #63 and #64 are separate. Preserve old file rows and leave their processing state alone.
+
 **New, 2026-11-07 (Claude Code):**
 - **Silent embedding skips:** a Gemini 429 during tagging still marks the job `done` with no vectors (`ProcessingService.cs:276-281`). Once this branch deploys, Inspect shows such pages; nothing re-queues them automatically yet. A possible fix is to re-queue a `reembed` job with a delay instead of finishing; that needs owner approval.
 - **400-page cap truncates textbooks:** `Processing:MaxPagesPerFile = 400` (`appsettings.json`, `Infrastructure/Options.cs:82`). Exactly two files hit it, both Probability and Statistics books in the `book` folder: *Introductory Statistics (7th Ed)* and Walpole's *Probability & Statistics for Engineers & Scientists (9th Ed)*. **Hypothesis:** the real books are longer, so their later pages were never imported. Not checked against the PDFs. Raising the cap means more processing and Terra usage; that is the owner's call.
@@ -796,6 +810,8 @@ Pre-import baseline was one ready file, seven AI-read pages, zero offline pages,
 
 ## 8. Continuation plan
 
+**Year 2 cutover.** After green CI, merge only the sync PR and check the deployed image. Verify new discovery, link copies in `drive_sync_items` and enable both new semester folders recursively. Check repeat scans, queued work and health. Keep production identifiers and manifests out of Git.
+
 **2026-11-07, Claude Code, `claude/refusal-names-abdulaziz`:** PR open; after CI it waits for the owner's merge OK (a normal merge, since it changes code). After deploy, check live: "1 + 1" should get a refusal naming Abdulaziz, and the maps question (PR #60) should show nothing unrelated.
 
 **2026-11-07, Claude Code, `claude/chat-show-only-asked`:** PR stacked on #59. Merge #59 first, then this one (both are code, so normal merges). After deploy, repeat the maps conversation live and record what the bot does.
@@ -809,6 +825,14 @@ Latest rollout is complete: PR #55 merged/deployed as bbf5633, main run 42384722
 Existing failed HEIC files still need uploader Retry (or a separately authorized targeted requeue); no retry occurred in this task. Other follow-ups: investigate the remaining non-HEIC failure; watch a real one-minute scan cycle with uploader access; reconcile separately owned PR #21 with later AI-only behavior before any separately approved merge; validate Year 1 checkpoints and the random-15 gate before import; verify a future authorized Zarqa deployment preserves Caddy/gateway settings. Year 1 worker claims are historical and not confirmed active in this session; do not overlap their files.
 
 ## 9. Resume check
+
+**2027-01-02, Year 2.** Check the live image against the latest code merge. Before the switch, section 9 checks returned the #61 image, AutoScanGap 2, healthy app and gateway, libde265 1.0.15, 10086 pages read, 19 page errors, 3102 questions, 441 pages and 383 questions without vectors. Semester 1 unread excluding ITS was 8 data structures and 10 statistics. After rollout, check the selected root and enabled semesters using the read-only query below. Expect the new root and both semesters with recursive sync enabled after discovery and activation. Counts can increase with new files.
+
+```sql
+select name, enabled, recursive, available from drive_sync_folders
+where id = '1Xy9pFABu2S5qIjc2VGoEnioSem-SnEzs' or parent_id = '1Xy9pFABu2S5qIjc2VGoEnioSem-SnEzs';
+select enabled, finished_at, error is null as last_scan_ok, imported from drive_sync_states;
+```
 
 Read the whole handoff first. Run independent checks against GitHub and the VPS; dated counts may legitimately improve, but explain discrepancies before further work. Never read secrets or the Codex auth volume.
 
